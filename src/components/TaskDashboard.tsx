@@ -47,6 +47,10 @@ export function TaskDashboard({ initialTasks, dbError }: Props) {
             Пиши одним реченням — штучний інтелект розкладе назву, дедлайн, пріоритет
             і тег.
           </p>
+          <p className="text-sm text-cyan-800/90 dark:text-cyan-200/80 max-w-xl mx-auto mt-2">
+            Дедлайн береться з тексту: «3 травня 19:00», «завтра о 10», «у
+            понеділок», «до п’ятниці» тощо (час за Києвом).
+          </p>
         </header>
 
         {dbError ? (
