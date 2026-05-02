@@ -12,6 +12,8 @@ import {
 type Props = {
   tasks: TaskView[];
   googleCalendarExportEnabled?: boolean;
+  /** Якщо false — один список без заголовків «сьогодні / завтра / …» (наприклад для фільтра «Усі»). */
+  groupByDeadlineSections?: boolean;
 };
 
 const SECTION_TITLES: Record<DeadlineSection, string> = {
@@ -73,7 +75,26 @@ function TaskRow({
 export function TaskList({
   tasks,
   googleCalendarExportEnabled = false,
+  groupByDeadlineSections = true,
 }: Props) {
+  if (!groupByDeadlineSections) {
+    return (
+      <LayoutGroup>
+        <ul className="flex flex-col gap-3 list-none p-0 m-0">
+          <AnimatePresence mode="popLayout" initial={false}>
+            {tasks.map((task) => (
+              <TaskRow
+                key={task.id}
+                task={task}
+                googleCalendarExportEnabled={googleCalendarExportEnabled}
+              />
+            ))}
+          </AnimatePresence>
+        </ul>
+      </LayoutGroup>
+    );
+  }
+
   const groups = partitionByDeadlineSection(tasks);
   const order = sectionOrder();
 

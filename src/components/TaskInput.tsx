@@ -4,8 +4,10 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Send } from "lucide-react";
 import { createTaskFromText } from "@/actions/tasks";
+import { useSoundFeedback } from "@/components/SoundFeedback";
 
 export function TaskInput() {
+  const { playSound } = useSoundFeedback();
   const [text, setText] = useState("");
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -18,6 +20,7 @@ export function TaskInput() {
     startTransition(async () => {
       try {
         await createTaskFromText(t);
+        playSound("bubble");
         setText("");
         router.refresh();
       } catch {

@@ -14,6 +14,7 @@ import {
   entranceSideFromTaskId,
   TASK_COMPLETE_CELEBRATION_MS,
 } from "@/components/TaskCompleteOceanFx";
+import { useSoundFeedback } from "@/components/SoundFeedback";
 
 type Props = {
   task: TaskView;
@@ -25,6 +26,7 @@ export function DivePopupTaskRow({ task, index }: Props) {
   const [pending, startTransition] = useTransition();
   const [completeFx, setCompleteFx] = useState(false);
   const completeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { playSound } = useSoundFeedback();
   const overdue = isOverdue(task);
 
   useEffect(() => {
@@ -43,6 +45,7 @@ export function DivePopupTaskRow({ task, index }: Props) {
       return;
     }
     setCompleteFx(true);
+    playSound("splash");
     completeTimerRef.current = setTimeout(() => {
       completeTimerRef.current = null;
       startTransition(async () => {
@@ -80,7 +83,10 @@ export function DivePopupTaskRow({ task, index }: Props) {
             ? { opacity: 0.2, filter: "blur(2.5px)" }
             : { opacity: 1, filter: "blur(0px)" }
         }
-        transition={{ duration: 0.78, ease: [0.4, 0, 0.2, 1] }}
+        transition={{
+          duration: 1.15,
+          ease: [0.33, 0, 0.22, 1],
+        }}
         style={{ pointerEvents: completeFx ? "none" : "auto" }}
       >
         <span

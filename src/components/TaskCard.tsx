@@ -20,6 +20,7 @@ import {
   entranceSideFromTaskId,
   TASK_COMPLETE_CELEBRATION_MS,
 } from "@/components/TaskCompleteOceanFx";
+import { useSoundFeedback } from "@/components/SoundFeedback";
 
 type Props = {
   task: TaskView;
@@ -38,6 +39,7 @@ export function TaskCard({
   const [calendarMsg, setCalendarMsg] = useState<string | null>(null);
   const [completeFx, setCompleteFx] = useState(false);
   const completeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { playSound } = useSoundFeedback();
   const overdue = isOverdue(task);
   const overdueActive = overdue && !task.completed;
 
@@ -71,6 +73,7 @@ export function TaskCard({
       return;
     }
     setCompleteFx(true);
+    playSound("splash");
     completeTimerRef.current = setTimeout(() => {
       completeTimerRef.current = null;
       startTransition(async () => {
@@ -119,7 +122,10 @@ export function TaskCard({
             ? { opacity: 0.2, filter: "blur(2.5px)" }
             : { opacity: 1, filter: "blur(0px)" }
         }
-        transition={{ duration: 0.78, ease: [0.4, 0, 0.2, 1] }}
+        transition={{
+          duration: 1.15,
+          ease: [0.33, 0, 0.22, 1],
+        }}
         style={{ pointerEvents: completeFx ? "none" : "auto" }}
       >
         <div

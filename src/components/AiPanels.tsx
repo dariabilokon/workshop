@@ -6,10 +6,12 @@ import type { TaskView } from "@/types/task";
 import { DivePopupTaskRow } from "@/components/DivePopupTaskRow";
 import { pickMostUrgentByDeadline } from "@/components/task-utils";
 import { pickOneInspirationPhrase } from "@/lib/swim-inspiration";
+import { useSoundFeedback } from "@/components/SoundFeedback";
 
 type Props = { tasks: TaskView[] };
 
 export function AiPanels({ tasks }: Props) {
+  const { playSound } = useSoundFeedback();
   const [open, setOpen] = useState<"wave" | "dive" | null>(null);
   const [wavePhrase, setWavePhrase] = useState("");
 
@@ -19,6 +21,7 @@ export function AiPanels({ tasks }: Props) {
   );
 
   function openWaveInspiration() {
+    playSound("ocean");
     setWavePhrase(pickOneInspirationPhrase());
     setOpen("wave");
   }
