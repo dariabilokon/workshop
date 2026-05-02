@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Send } from "lucide-react";
+import { Fish } from "lucide-react";
 import { createTaskFromText } from "@/actions/tasks";
 import { useSoundFeedback } from "@/components/SoundFeedback";
 
@@ -56,17 +56,31 @@ export function TaskInput() {
               submit();
             }
           }}
-          placeholder="Напиши задачу природною мовою… (Enter — додати, Shift+Enter — новий рядок)"
+          placeholder="Напиши, що зробити"
           className="min-h-[4rem] flex-1 resize-none bg-transparent text-lg leading-relaxed text-slate-50 outline-none placeholder:text-slate-500 md:min-h-[4.5rem] md:text-xl"
         />
         <button
           type="button"
           disabled={pending || !text.trim()}
           onClick={submit}
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#22d3ee] text-white shadow-lg shadow-cyan-400/35 transition-all duration-300 hover:scale-105 hover:bg-[#06b6d4] hover:shadow-[0_0_18px_rgba(34,211,238,0.7)] active:scale-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100 disabled:hover:bg-[#22d3ee] disabled:hover:shadow-lg md:h-14 md:w-14"
+          className={[
+            "group flex h-12 w-12 shrink-0 items-center justify-center rounded-xl md:h-14 md:w-14",
+            "border border-teal-400/50 bg-slate-950/75 text-[#4dffd9]",
+            "shadow-[0_0_18px_rgba(45,212,191,0.35),inset_0_0_14px_rgba(34,211,238,0.12)]",
+            "transition-all duration-300 ease-out",
+            "hover:scale-105 hover:border-cyan-300/70 hover:bg-slate-900/90",
+            "hover:shadow-[0_0_28px_rgba(64,255,220,0.5),0_0_48px_rgba(34,211,238,0.25)]",
+            "active:scale-100",
+            "disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100",
+            "disabled:hover:border-teal-400/50 disabled:hover:shadow-[0_0_18px_rgba(45,212,191,0.35)]",
+          ].join(" ")}
           aria-label="Додати задачу"
         >
-          <Send className="h-5 w-5 md:h-6 md:w-6" strokeWidth={2.25} />
+          <Fish
+            className="h-5 w-5 md:h-6 md:w-6 transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-[1.12] group-hover:text-[#8dffef] group-hover:translate-x-0.5 group-hover:-translate-y-px group-hover:rotate-[-6deg] group-hover:drop-shadow-[0_0_14px_rgba(120,255,235,0.95)]"
+            strokeWidth={2.25}
+            aria-hidden
+          />
         </button>
       </div>
       {error ? (
