@@ -5,18 +5,23 @@ const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
 
-function createClient(): PrismaClient {
+/**
+ * Лінивий singleton: не звертається до DATABASE_URL при імпорті модуля
+ * (важливо для `next build`, коли змінні можуть бути недоступні на етапі збору даних).
+ */
+export function getPrisma(): PrismaClient {
+  if (globalForPrisma.prisma) {
+    return globalForPrisma.prisma;
+  }
+
   const url = process.env.DATABASE_URL;
   if (!url) {
     throw new Error("DATABASE_URL is not set");
   }
-  return new PrismaClient({
+
+  globalForPrisma.prisma = new PrismaClient({
     adapter: new PrismaPg(url),
   });
-}
 
-export const prisma = globalForPrisma.prisma ?? createClient();
-
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
+  return globalForPrisma.prisma;
 }

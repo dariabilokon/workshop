@@ -1,8 +1,8 @@
-import { prisma } from "@/lib/prisma";
 import type { Task } from "@/generated/prisma/client";
+import { getPrisma } from "@/lib/prisma";
 
 export async function getAllTasks(): Promise<Task[]> {
-  return prisma.task.findMany({
+  return getPrisma().task.findMany({
     orderBy: { createdAt: "desc" },
   });
 }

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import {
   parseTaskFromText,
   suggestTopTasks,
@@ -12,7 +12,7 @@ import { taskToSnapshot } from "@/lib/task-mapper";
 
 export async function createTaskFromText(text: string) {
   const parsed = await parseTaskFromText(text);
-  await prisma.task.create({
+  await getPrisma().task.create({
     data: {
       title: parsed.title,
       rawInput: text.trim(),
@@ -25,7 +25,7 @@ export async function createTaskFromText(text: string) {
 }
 
 export async function toggleTaskComplete(id: string, completed: boolean) {
-  await prisma.task.update({
+  await getPrisma().task.update({
     where: { id },
     data: { completed },
   });
@@ -35,7 +35,7 @@ export async function toggleTaskComplete(id: string, completed: boolean) {
 export async function updateTaskTitle(id: string, title: string) {
   const t = title.trim();
   if (!t) return;
-  await prisma.task.update({
+  await getPrisma().task.update({
     where: { id },
     data: { title: t.slice(0, 500) },
   });
@@ -43,14 +43,14 @@ export async function updateTaskTitle(id: string, title: string) {
 }
 
 export async function deleteTask(id: string) {
-  await prisma.task.delete({ where: { id } });
+  await getPrisma().task.delete({ where: { id } });
   revalidatePath("/");
 }
 
 export async function getWhatToDoNow(): Promise<
   { ok: true; picks: TopPick[] } | { ok: false; error: string }
 > {
-  const active = await prisma.task.findMany({
+  const active = await getPrisma().task.findMany({
     where: { completed: false },
   });
   if (active.length === 0) {
@@ -68,7 +68,7 @@ export async function getWhatToDoNow(): Promise<
 export async function getDailyDigest(): Promise<
   { ok: true; text: string } | { ok: false; error: string }
 > {
-  const active = await prisma.task.findMany({
+  const active = await getPrisma().task.findMany({
     where: { completed: false },
   });
   const snapshots = active.map(taskToSnapshot);
