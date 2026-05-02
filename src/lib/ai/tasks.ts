@@ -7,6 +7,7 @@ import {
   type TaskCategory as TaskCategoryT,
   type TaskPriority as TaskPriorityT,
 } from "@/generated/prisma/enums";
+import { tryHeuristicUkrainianDeadline } from "@/lib/parse-ukrainian-deadline";
 
 const model = openai("gpt-4o-mini");
 
@@ -37,10 +38,66 @@ export type ParsedTask = {
   category: TaskCategoryT;
 };
 
-function normalizeDeadline(iso: string | null): Date | null {
-  if (!iso || iso.trim() === "") return null;
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? null : d;
+function normalizeDeadline(iso: string | null | undefined): Date | null {
+  if (iso == null) return null;
+  const s = String(iso).trim();
+  if (!s) return null;
+
+  let d = new Date(s);
+  if (!Number.isNaN(d.getTime())) return d;
+
+  const withT = /^\d{4}-\d{2}-\d{2}\s+\d/.test(s)
+    ? s.replace(/^(\d{4}-\d{2}-\d{2})\s+/, "$1T")
+    : s;
+  d = new Date(withT);
+  if (!Number.isNaN(d.getTime())) return d;
+
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (m) {
+    d = new Date(`${m[1]}-${m[2]}-${m[3]}T12:00:00+02:00`);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+
+  return null;
+}
+
+function textProbablyHasDeadlineHint(raw: string): boolean {
+  return /[0123]?\d\s+(січня|лютого|березня|квітня|травня|червня|липня|серпня|вересня|жовтня|листопада|грудня)|\d{1,2}[./]\d{1,2}|завтра|післязавтра|понеділок|вівторок|серед|четвер|п\W*ятниц|субот|неді|до\s+(п\W*ятниц|понеділок)|на\s+(п\W*ятниц|понеділок)/iu.test(
+    raw,
+  );
+}
+
+async function refineDeadlineWithLLM(raw: string): Promise<Date | null> {
+  try {
+    const { object } = await generateObject({
+      model,
+      schema: z.object({
+        deadlineIso: z.string().nullable(),
+      }),
+      prompt: `Ти витягуєш лише дедлайн з українського тексту задачі.
+
+Зараз (Europe/Kyiv): ${kyivDateContext()}
+Поточний ISO UTC: ${new Date().toISOString()}
+
+Поверни deadlineIso:
+- Строго ISO 8601 з офсетом +02:00 або +03:00 для Києва, наприклад 2026-05-03T19:00:00+02:00
+- Якщо часу немає — постав 18:00
+- Якщо дати немає зовсім — null
+
+Приклади:
+- «Вечеря, 3 травня 19:00» → 2026-05-03T19:00:00+02:00 (рік поточний або наступний, якщо дата вже минула)
+- «у понеділок» → найближчий понеділок 18:00
+- «завтра о 10» → завтра 10:00
+
+Текст:
+"""
+${raw}
+"""`,
+    });
+    return normalizeDeadline(object.deadlineIso);
+  } catch {
+    return null;
+  }
 }
 
 export async function parseTaskFromText(raw: string): Promise<ParsedTask> {
@@ -53,18 +110,27 @@ export async function parseTaskFromText(raw: string): Promise<ParsedTask> {
     const { object } = await generateObject({
       model,
       schema: parsedTaskSchema,
-      prompt: `Ти парсер задач для українського таск-менеджера.
+      prompt: `Ти парсер задач для українського таск-менеджера. Часова зона дедлайнів: Europe/Kyiv (EET, +02:00).
 
-Поточна дата й час (Київ): ${kyivDateContext()}
-ISO зараз: ${new Date().toISOString()}
+Поточна дата й час у Києві: ${kyivDateContext()}
+ISO зараз (UTC): ${new Date().toISOString()}
 
 Користувач написав природною мовою одну задачу. Витягни:
-- title — коротка чітка назва українською
-- deadlineIso — ISO 8601 дати/часу дедлайну, або null якщо не вказано чи невизначено
+- title — коротка чітка назва українською (без повтору дати в назві, якщо вона лише для дедлайну)
+- deadlineIso — ОБОВ’ЯЗКОВО заповни, якщо в тексті є будь-яка дата, час або відносний термін (завтра, у п’ятницю, до понеділка, 3 травня, 15.05, 2026-04-01). Формат: ISO 8601 з офсетом +02:00, наприклад 2026-05-03T19:00:00+02:00. Якщо часу немає — використай 18:00. Якщо дати/терміну зовсім немає — null.
 - priority — HIGH якщо явно терміново/дуже важливо; LOW якщо дрібниця/можна пізніше; інакше MEDIUM
-- category — WORK (робота, проєкт, офіс, звіт); PERSONAL (спорт, дім, відпочинок, «поза роботою»); URGENT (зрив дедлайну, «зараз», критично, негайно)
+- category — WORK (робота, проєкт, офіс, звіт, візія продукту); PERSONAL (спорт, дім, відпочинок, вечеря, «поза роботою»); URGENT (зрив дедлайну, «зараз», критично, негайно)
 
-Приклад: «Зробити звіт до п'ятниці, дуже важливо» → дедлайн на найближчу п'ятницю 18:00 Київ, priority HIGH, category WORK.
+Правила для дат українською:
+- «3 травня 19:00» → конкретна дата поточного або наступного року (якщо вже минула в цьому році — наступний рік)
+- «15.05 о 14:00» або «15/05» → день.місяць (+рік за потреби)
+- «завтра», «післязавтра» → від сьогоднішньої дати в Києві
+- «у понеділок», «на п’ятницю», «в понеділок» → найближчий такий день тижня від сьогодні (якщо сьогодні цей день і час не минув — можна сьогодні)
+- «до п’ятниці» → найближча п’ятниця 18:00
+
+Приклади:
+- «Зробити звіт до п'ятниці, дуже важливо» → deadlineIso на найближчу п'ятницю 18:00 +02:00, priority HIGH, category WORK.
+- «Вечеря, 3 травня 19:00» → deadlineIso 3 травня 19:00 поточного року (+02:00), title про вечерю.
 
 Ввід користувача:
 """
@@ -72,16 +138,24 @@ ${trimmed}
 """`,
     });
 
+    let deadline =
+      normalizeDeadline(object.deadlineIso) ??
+      tryHeuristicUkrainianDeadline(trimmed);
+
+    if (!deadline && textProbablyHasDeadlineHint(trimmed)) {
+      deadline = await refineDeadlineWithLLM(trimmed);
+    }
+
     return {
       title: object.title.trim(),
-      deadline: normalizeDeadline(object.deadlineIso),
+      deadline,
       priority: object.priority as TaskPriorityT,
       category: object.category as TaskCategoryT,
     };
   } catch {
     return {
       title: trimmed.slice(0, 500),
-      deadline: null,
+      deadline: tryHeuristicUkrainianDeadline(trimmed),
       priority: TaskPriority.MEDIUM,
       category: TaskCategory.WORK,
     };
