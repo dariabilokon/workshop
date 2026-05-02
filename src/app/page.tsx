@@ -1,5 +1,6 @@
 import { TaskDashboard } from "@/components/TaskDashboard";
 import type { Task } from "@/generated/prisma/client";
+import { formatDbError } from "@/lib/db-error-message";
 import { serializeTask } from "@/lib/task-serialize";
 import { getAllTasks } from "@/lib/tasks/queries";
 
@@ -19,10 +20,9 @@ export default async function Home() {
   let dbError: string | null = null;
   try {
     tasks = await getAllTasks();
-  } catch {
+  } catch (e) {
     tasks = [];
-    dbError =
-      "Не вдалося підключитися до бази. Перевірте DATABASE_URL і чи застосовані міграції (prisma migrate deploy).";
+    dbError = formatDbError(e);
   }
 
   return (
