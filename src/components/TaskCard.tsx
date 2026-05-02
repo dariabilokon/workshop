@@ -2,13 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Calendar,
-  Tag,
-  Trash2,
-  CheckCircle2,
-  Circle,
-} from "lucide-react";
+import { Tag, Trash2, CheckCircle2, Circle } from "lucide-react";
 import type { TaskView } from "@/types/task";
 import { CATEGORY_LABELS, PRIORITY_LABELS } from "@/lib/labels";
 import {
@@ -16,7 +10,8 @@ import {
   toggleTaskComplete,
   updateTaskTitle,
 } from "@/actions/tasks";
-import { formatDeadline, isOverdue } from "@/components/task-utils";
+import { isOverdue } from "@/components/task-utils";
+import { DeadlinePopover } from "@/components/DeadlinePopover";
 
 const priorityAccent: Record<TaskView["priority"], string> = {
   HIGH: "bg-red-500",
@@ -135,18 +130,7 @@ export function TaskCard({ task }: Props) {
           </button>
         </div>
         <div className="flex flex-wrap items-center gap-2 pl-8 text-sm text-slate-600 dark:text-slate-400">
-          <span
-            className={[
-              "inline-flex items-center gap-1 rounded-full px-2 py-0.5",
-              overdue && !task.completed
-                ? "bg-red-500/15 text-red-700 dark:text-red-300"
-                : "bg-slate-500/10",
-            ].join(" ")}
-          >
-            <Calendar className="h-3.5 w-3.5 shrink-0" />
-            {formatDeadline(task.deadline)}
-            {overdue && !task.completed ? " · прострочено" : ""}
-          </span>
+          <DeadlinePopover task={task} />
           <span className="inline-flex items-center gap-1 rounded-full bg-slate-500/10 px-2 py-0.5">
             <span
               className={`h-2 w-2 rounded-full ${priorityAccent[task.priority]}`}

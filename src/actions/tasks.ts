@@ -42,6 +42,22 @@ export async function updateTaskTitle(id: string, title: string) {
   revalidatePath("/");
 }
 
+export async function updateTaskDeadline(id: string, deadlineIso: string | null) {
+  let deadline: Date | null = null;
+  if (deadlineIso != null && deadlineIso.trim() !== "") {
+    const d = new Date(deadlineIso);
+    if (Number.isNaN(d.getTime())) {
+      return;
+    }
+    deadline = d;
+  }
+  await getPrisma().task.update({
+    where: { id },
+    data: { deadline },
+  });
+  revalidatePath("/");
+}
+
 export async function deleteTask(id: string) {
   await getPrisma().task.delete({ where: { id } });
   revalidatePath("/");
