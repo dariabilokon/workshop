@@ -27,11 +27,23 @@ export function TaskInput() {
   }
 
   return (
-    <div className="relative w-full max-w-2xl mx-auto">
+    <div className="relative mx-auto w-full max-w-2xl">
       <label className="sr-only">Нова задача</label>
-      <div className="flex gap-2 items-end rounded-2xl border border-cyan-500/25 bg-white/70 dark:bg-slate-900/60 backdrop-blur-md shadow-lg shadow-cyan-500/5 px-3 py-2 md:px-4 md:py-3">
+      <div
+        className={[
+          "group relative flex items-end gap-3 rounded-2xl border-2 border-white/30",
+          "bg-slate-800/50 backdrop-blur-md",
+          "px-5 py-4 md:gap-4 md:px-6 md:py-5",
+          "shadow-[0_0_20px_rgba(34,211,238,0.3)]",
+          "transition-all duration-300 ease-out",
+          "hover:border-white/50 hover:bg-slate-800/65",
+          "hover:shadow-[0_0_28px_rgba(34,211,238,0.45)]",
+          "focus-within:border-cyan-200/85 focus-within:bg-slate-800/75",
+          "focus-within:shadow-[0_0_32px_rgba(34,211,238,0.55)]",
+        ].join(" ")}
+      >
         <textarea
-          rows={2}
+          rows={3}
           value={text}
           disabled={pending}
           onChange={(e) => setText(e.target.value)}
@@ -42,20 +54,20 @@ export function TaskInput() {
             }
           }}
           placeholder="Напиши задачу природною мовою… (Enter — додати, Shift+Enter — новий рядок)"
-          className="flex-1 min-h-[3rem] resize-none bg-transparent text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none text-base"
+          className="min-h-[4rem] flex-1 resize-none bg-transparent text-lg leading-relaxed text-slate-50 outline-none placeholder:text-slate-500 md:min-h-[4.5rem] md:text-xl"
         />
         <button
           type="button"
           disabled={pending || !text.trim()}
           onClick={submit}
-          className="shrink-0 flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-600 text-white hover:bg-cyan-500 disabled:opacity-40 transition-colors"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#22d3ee] text-white shadow-lg shadow-cyan-400/35 transition-all duration-300 hover:scale-105 hover:bg-[#06b6d4] hover:shadow-[0_0_18px_rgba(34,211,238,0.7)] active:scale-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100 disabled:hover:bg-[#22d3ee] disabled:hover:shadow-lg md:h-14 md:w-14"
           aria-label="Додати задачу"
         >
-          <Send className="h-5 w-5" />
+          <Send className="h-5 w-5 md:h-6 md:w-6" strokeWidth={2.25} />
         </button>
       </div>
       {error ? (
-        <p className="mt-2 text-sm text-red-600 dark:text-red-400">{error}</p>
+        <p className="mt-2 text-sm text-red-300">{error}</p>
       ) : null}
     </div>
   );

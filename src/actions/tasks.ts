@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { TaskPriority } from "@/generated/prisma/enums";
 import { getPrisma } from "@/lib/prisma";
 import {
   parseTaskFromText,
@@ -38,6 +39,21 @@ export async function updateTaskTitle(id: string, title: string) {
   await getPrisma().task.update({
     where: { id },
     data: { title: t.slice(0, 500) },
+  });
+  revalidatePath("/");
+}
+
+const PRIORITY_LEVELS: TaskPriority[] = [
+  TaskPriority.HIGH,
+  TaskPriority.MEDIUM,
+  TaskPriority.LOW,
+];
+
+export async function updateTaskPriority(id: string, priority: TaskPriority) {
+  if (!PRIORITY_LEVELS.includes(priority)) return;
+  await getPrisma().task.update({
+    where: { id },
+    data: { priority },
   });
   revalidatePath("/");
 }

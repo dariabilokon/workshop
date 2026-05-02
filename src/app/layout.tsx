@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Zero-UI AI таск-менеджер",
+  title: "FlowPool — пливи до перемоги",
   description:
-    "Додавай задачі природною мовою — AI структурує дедлайн, пріоритет і теги.",
+    "FlowPool: додавай задачі природною мовою — AI структурує дедлайн і пріоритет. Пливи до перемоги!",
 };
 
 export default function RootLayout({
@@ -26,9 +26,11 @@ export default function RootLayout({
   return (
     <html
       lang="uk"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} min-h-full antialiased dark`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-dvh flowpool-body text-slate-100">
+        {children}
+      </body>
     </html>
   );
 }

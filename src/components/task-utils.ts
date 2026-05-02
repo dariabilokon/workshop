@@ -53,6 +53,26 @@ export function isOverdue(task: TaskView): boolean {
   return new Date(task.deadline) < new Date();
 }
 
+/**
+ * Активні задачі: спочатку з найближчими дедлайнами, без дати — в кінці (за пріоритетом).
+ */
+export function pickMostUrgentByDeadline(
+  tasks: TaskView[],
+  limit = 3,
+): TaskView[] {
+  const active = tasks.filter((t) => !t.completed);
+  const withD = active.filter((t) => t.deadline);
+  const withoutD = active.filter((t) => !t.deadline);
+  withD.sort(
+    (a, b) =>
+      new Date(a.deadline!).getTime() - new Date(b.deadline!).getTime(),
+  );
+  withoutD.sort(
+    (a, b) => priorityWeight[b.priority] - priorityWeight[a.priority],
+  );
+  return [...withD, ...withoutD].slice(0, limit);
+}
+
 export function formatDeadline(iso: string | null): string {
   if (!iso) return "Без дати";
   return new Intl.DateTimeFormat("uk-UA", {

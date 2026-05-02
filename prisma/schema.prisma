@@ -35,3 +35,11 @@ model Task {
   @@index([completed, deadline])
   @@index([priority])
 }
+
+/** Один запис: refresh token для Google Calendar API (single-user інтеграція) */
+model GoogleCalendarIntegration {
+  id           String   @id @default("default")
+  refreshToken String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}

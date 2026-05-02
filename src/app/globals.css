@@ -2,8 +2,14 @@
 @import "react-day-picker/style.css";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ocean-abyss: #020617;
+  --ocean-deep: #0a1628;
+  --ocean-mid: #0c4a6e;
+  --ocean-light: #155e75;
+  --glass-border: rgba(186, 230, 253, 0.22);
+  --glass-surface: rgba(15, 23, 42, 0.42);
+  --foreground: #e2e8f0;
+  --background: var(--ocean-abyss);
 }
 
 @theme inline {
@@ -13,15 +19,8 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
+.flowpool-body {
+  background-color: var(--ocean-abyss);
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
@@ -32,14 +31,28 @@ body {
     transform: translateY(0) scale(1);
   }
   50% {
-    transform: translateY(-12px) scale(1.02);
+    transform: translateY(-10px) scale(1.02);
+  }
+}
+
+@keyframes swell {
+  0%,
+  100% {
+    transform: scaleX(1) translateY(0);
+  }
+  50% {
+    transform: scaleX(1.02) translateY(-6px);
   }
 }
 
 .wave-slow {
-  animation: wave-float 10s ease-in-out infinite;
+  animation: wave-float 12s ease-in-out infinite;
 }
 
 .wave-fast {
-  animation: wave-float 6s ease-in-out infinite reverse;
+  animation: wave-float 7s ease-in-out infinite reverse;
+}
+
+.swell-layer {
+  animation: swell 14s ease-in-out infinite;
 }

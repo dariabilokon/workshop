@@ -9,7 +9,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { DayPicker } from "react-day-picker";
+import { DayPicker, UI } from "react-day-picker";
 import { uk } from "date-fns/locale";
 import {
   Calendar,
@@ -58,15 +58,17 @@ export function DeadlinePopover({ task }: Props) {
     if (!el) return;
     const r = el.getBoundingClientRect();
     const w = Math.min(PANEL_W, window.innerWidth - 16);
+    const pad = 8;
     const left = Math.min(
-      Math.max(8, r.left),
-      Math.max(8, window.innerWidth - w - 8),
+      Math.max(pad, r.left),
+      Math.max(pad, window.innerWidth - w - pad),
     );
+    const maxPanelPx = Math.min(520, window.innerHeight - 2 * pad);
     let top = r.bottom + 8;
-    const maxTop = window.innerHeight - 120;
-    if (top > maxTop) {
-      top = Math.max(8, r.top - 8 - Math.min(480, window.innerHeight * 0.65));
+    if (top + maxPanelPx > window.innerHeight - pad) {
+      top = Math.max(pad, window.innerHeight - pad - maxPanelPx);
     }
+    if (top < pad) top = pad;
     setPos({ top, left });
   }, []);
 
@@ -119,21 +121,41 @@ export function DeadlinePopover({ task }: Props) {
 
   const selectedDate = task.deadline ? new Date(task.deadline) : undefined;
 
+  const dayPickerClassNames = {
+    [UI.Root]: "text-[11px] leading-tight text-slate-200 [--rdp-cell-size:1.75rem]",
+    [UI.Months]: "relative",
+    [UI.Month]: "gap-1",
+    [UI.MonthCaption]:
+      "mb-1 flex h-7 items-center justify-center px-1 text-xs font-medium text-slate-100",
+    [UI.Nav]: "absolute inset-x-0 top-0 flex h-7 items-center justify-between px-0",
+    [UI.PreviousMonthButton]:
+      "inline-flex h-7 w-7 items-center justify-center rounded-lg text-sky-200 hover:bg-sky-500/15",
+    [UI.NextMonthButton]:
+      "inline-flex h-7 w-7 items-center justify-center rounded-lg text-sky-200 hover:bg-sky-500/15",
+    [UI.Weekdays]: "mt-6",
+    [UI.Weekday]: "w-7 text-[0.65rem] font-normal text-slate-500",
+    [UI.Week]: "mt-0.5",
+    [UI.Day]: "p-0 text-center",
+    [UI.DayButton]:
+      "inline-flex h-7 w-7 items-center justify-center rounded-md text-[11px] text-slate-200 hover:bg-sky-500/20",
+  };
+
   const panel = open ? (
     <div
       ref={panelRef}
       style={{ top: pos.top, left: pos.left }}
-      className="fixed z-[500] w-[min(20rem,calc(100vw-1rem))] max-h-[min(70vh,32rem)] overflow-y-auto rounded-2xl border border-cyan-500/25 bg-white p-3 shadow-xl dark:border-slate-600 dark:bg-slate-900"
+      className="fixed z-[500] flex max-h-[min(32.5rem,calc(100dvh-1rem))] w-[min(20rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-2xl border border-sky-200/20 bg-slate-950/90 shadow-2xl backdrop-blur-xl"
       role="dialog"
       aria-label="Редагувати дедлайн"
     >
-      <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 [touch-action:pan-y] [-webkit-overflow-scrolling:touch] [scrollbar-gutter:stable]">
+      <label className="mb-1 block text-xs font-medium text-slate-400">
         Дата й час
       </label>
-      <div className="mb-3 flex gap-2">
+      <div className="mb-2 flex gap-2">
         <input
           type="datetime-local"
-          className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100"
+          className="min-w-0 flex-1 rounded-lg border border-sky-200/20 bg-slate-900/80 px-2 py-1.5 text-xs text-slate-100"
           value={inputVal}
           onChange={(e) => setInputVal(e.target.value)}
           disabled={pending}
@@ -145,21 +167,21 @@ export function DeadlinePopover({ task }: Props) {
           type="button"
           disabled={pending}
           onClick={applyManualInput}
-          className="shrink-0 rounded-xl bg-cyan-600 px-3 py-2 text-sm font-medium text-white hover:bg-cyan-500 disabled:opacity-50"
+          className="shrink-0 rounded-lg bg-cyan-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-cyan-500 disabled:opacity-50"
         >
           OK
         </button>
       </div>
 
-      <ul className="mb-3 space-y-1 text-sm">
+      <ul className="mb-2 space-y-0.5 text-xs">
         <li>
           <button
             type="button"
             disabled={pending}
-            className="flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left hover:bg-cyan-500/10 dark:hover:bg-cyan-500/20"
+            className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-cyan-500/10 dark:hover:bg-cyan-500/20"
             onClick={() => save(presetToday())}
           >
-            <CalendarDays className="h-4 w-4 shrink-0 text-cyan-600" />
+            <CalendarDays className="h-3.5 w-3.5 shrink-0 text-cyan-600" />
             <span className="flex-1">Сьогодні</span>
           </button>
         </li>
@@ -167,10 +189,10 @@ export function DeadlinePopover({ task }: Props) {
           <button
             type="button"
             disabled={pending}
-            className="flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left hover:bg-cyan-500/10 dark:hover:bg-cyan-500/20"
+            className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-cyan-500/10 dark:hover:bg-cyan-500/20"
             onClick={() => save(presetTomorrow())}
           >
-            <Sun className="h-4 w-4 shrink-0 text-amber-500" />
+            <Sun className="h-3.5 w-3.5 shrink-0 text-amber-500" />
             <span className="flex-1">Завтра</span>
           </button>
         </li>
@@ -178,10 +200,10 @@ export function DeadlinePopover({ task }: Props) {
           <button
             type="button"
             disabled={pending}
-            className="flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left hover:bg-cyan-500/10 dark:hover:bg-cyan-500/20"
+            className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-cyan-500/10 dark:hover:bg-cyan-500/20"
             onClick={() => save(nextWeekMonday())}
           >
-            <ArrowRight className="h-4 w-4 shrink-0 text-slate-500" />
+            <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-500" />
             <span className="flex-1">Наступного тижня</span>
           </button>
         </li>
@@ -189,10 +211,10 @@ export function DeadlinePopover({ task }: Props) {
           <button
             type="button"
             disabled={pending}
-            className="flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left hover:bg-cyan-500/10 dark:hover:bg-cyan-500/20"
+            className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-cyan-500/10 dark:hover:bg-cyan-500/20"
             onClick={() => save(nextWeekendSaturday())}
           >
-            <Armchair className="h-4 w-4 shrink-0 text-slate-500" />
+            <Armchair className="h-3.5 w-3.5 shrink-0 text-slate-500" />
             <span className="flex-1">Наступні вихідні</span>
           </button>
         </li>
@@ -200,16 +222,16 @@ export function DeadlinePopover({ task }: Props) {
           <button
             type="button"
             disabled={pending}
-            className="flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left text-slate-600 hover:bg-slate-500/10 dark:text-slate-400"
+            className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-slate-600 hover:bg-slate-500/10 dark:text-slate-400"
             onClick={() => save(null)}
           >
-            <Ban className="h-4 w-4 shrink-0" />
+            <Ban className="h-3.5 w-3.5 shrink-0" />
             <span className="flex-1">Без дати</span>
           </button>
         </li>
       </ul>
 
-      <div className="border-t border-slate-200 pt-3 dark:border-slate-700 [&_.rdp-root]:dark:text-slate-100 [&_.rdp-day_button]:dark:hover:bg-slate-800 [&_.rdp-selected]:bg-cyan-600 [&_.rdp-selected]:text-white">
+      <div className="border-t border-sky-200/15 pt-2">
         <DayPicker
           mode="single"
           selected={selectedDate}
@@ -219,7 +241,13 @@ export function DeadlinePopover({ task }: Props) {
           locale={uk}
           weekStartsOn={1}
           disabled={pending}
+          classNames={dayPickerClassNames}
+          modifiersClassNames={{
+            selected: "!bg-cyan-600 !text-white hover:!bg-cyan-600",
+            today: "font-semibold text-red-600 dark:text-red-400",
+          }}
         />
+      </div>
       </div>
     </div>
   ) : null;
@@ -239,10 +267,10 @@ export function DeadlinePopover({ task }: Props) {
           });
         }}
         className={[
-          "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-left transition-colors hover:ring-2 hover:ring-cyan-400/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500",
+          "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-left transition-all duration-300 focus:outline-none focus-visible:ring-2",
           overdue && !task.completed
-            ? "bg-red-500/15 text-red-700 dark:text-red-300"
-            : "bg-slate-500/10 text-slate-700 dark:text-slate-300",
+            ? "bg-red-600 text-white shadow-md shadow-red-900/40 ring-2 ring-red-400 hover:ring-red-300 focus-visible:ring-red-400"
+            : "bg-white/10 text-slate-200 ring-1 ring-white/10 hover:ring-2 hover:ring-sky-400/40 focus-visible:ring-sky-400/50",
         ].join(" ")}
         aria-expanded={open}
         aria-haspopup="dialog"
@@ -252,7 +280,7 @@ export function DeadlinePopover({ task }: Props) {
           {formatDeadline(task.deadline)}
         </span>
         {overdue && !task.completed ? (
-          <span className="text-red-600 dark:text-red-400"> · прострочено</span>
+          <span className="font-semibold text-red-100"> · прострочено</span>
         ) : null}
       </button>
       {open && typeof document !== "undefined" && panel

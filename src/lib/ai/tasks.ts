@@ -8,6 +8,7 @@ import {
   type TaskPriority as TaskPriorityT,
 } from "@/generated/prisma/enums";
 import { tryHeuristicUkrainianDeadline } from "@/lib/parse-ukrainian-deadline";
+import { inferPriorityFromText } from "@/lib/infer-priority-from-text";
 
 const model = openai("gpt-4o-mini");
 
@@ -119,7 +120,7 @@ ISO зараз (UTC): ${new Date().toISOString()}
 Користувач написав природною мовою одну задачу. Витягни:
 - title — коротка чітка назва українською (без повтору дати в назві, якщо вона лише для дедлайну)
 - deadlineIso — ОБОВ’ЯЗКОВО заповни, якщо в тексті є будь-яка дата, час або відносний термін (сьогодні, завтра, у п’ятницю, до понеділка, 3 травня, 15.05, 2026-04-01). Формат: ISO 8601 з офсетом +02:00, наприклад 2026-05-03T19:00:00+02:00. Якщо часу немає — використай 18:00. «сьогодні» = поточний календарний день у Києві. Якщо дати/терміну зовсім немає — null.
-- priority — HIGH якщо явно терміново/дуже важливо; LOW якщо дрібниця/можна пізніше; інакше MEDIUM
+- priority — орієнтовно (далі перерахується з тексту правилами застосунку); для узгодженості можеш ставити HIGH для роботи, LOW для відпочинку/покупок, MEDIUM для іншого
 - category — WORK (робота, проєкт, офіс, звіт, візія продукту); PERSONAL (спорт, дім, відпочинок, вечеря, «поза роботою»); URGENT (зрив дедлайну, «зараз», критично, негайно)
 
 Правила для дат українською:
@@ -148,17 +149,19 @@ ${trimmed}
       deadline = await refineDeadlineWithLLM(trimmed);
     }
 
+    const priority = inferPriorityFromText(trimmed);
+
     return {
       title: object.title.trim(),
       deadline,
-      priority: object.priority as TaskPriorityT,
+      priority,
       category: object.category as TaskCategoryT,
     };
   } catch {
     return {
       title: trimmed.slice(0, 500),
       deadline: tryHeuristicUkrainianDeadline(trimmed),
-      priority: TaskPriority.MEDIUM,
+      priority: inferPriorityFromText(trimmed),
       category: TaskCategory.WORK,
     };
   }

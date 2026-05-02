@@ -1,52 +1,30 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { Sparkles, Sun } from "lucide-react";
-import { getDailyDigest, getWhatToDoNow } from "@/actions/tasks";
+import { useMemo, useState } from "react";
+import { Sun, Waves } from "lucide-react";
 import type { TaskView } from "@/types/task";
-import type { TopPick } from "@/lib/ai/tasks";
+import { DivePopupTaskRow } from "@/components/DivePopupTaskRow";
+import { pickMostUrgentByDeadline } from "@/components/task-utils";
+import { pickOneInspirationPhrase } from "@/lib/swim-inspiration";
 
 type Props = { tasks: TaskView[] };
 
 export function AiPanels({ tasks }: Props) {
-  const [open, setOpen] = useState<"now" | "digest" | null>(null);
-  const [picks, setPicks] = useState<TopPick[]>([]);
-  const [digest, setDigest] = useState("");
-  const [err, setErr] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [open, setOpen] = useState<"wave" | "dive" | null>(null);
+  const [wavePhrase, setWavePhrase] = useState("");
 
-  function titleFor(id: string) {
-    return tasks.find((t) => t.id === id)?.title ?? id;
+  const urgentThree = useMemo(
+    () => pickMostUrgentByDeadline(tasks, 3),
+    [tasks],
+  );
+
+  function openWaveInspiration() {
+    setWavePhrase(pickOneInspirationPhrase());
+    setOpen("wave");
   }
 
-  function runWhatNow() {
-    setPicks([]);
-    setErr(null);
-    setOpen("now");
-    startTransition(async () => {
-      const r = await getWhatToDoNow();
-      if (r.ok) {
-        setPicks(r.picks);
-      } else {
-        setErr(r.error);
-        setPicks([]);
-      }
-    });
-  }
-
-  function runDigest() {
-    setDigest("");
-    setErr(null);
-    setOpen("digest");
-    startTransition(async () => {
-      const r = await getDailyDigest();
-      if (r.ok) {
-        setDigest(r.text);
-      } else {
-        setErr(r.error);
-        setDigest("");
-      }
-    });
+  function openDiveToday() {
+    setOpen("dive");
   }
 
   return (
@@ -54,107 +32,92 @@ export function AiPanels({ tasks }: Props) {
       <div className="flex flex-wrap gap-2 justify-center">
         <button
           type="button"
-          onClick={runWhatNow}
-          disabled={pending}
-          className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-4 py-2 text-sm font-medium text-cyan-900 dark:text-cyan-100 hover:bg-cyan-500/20 disabled:opacity-50"
+          onClick={openWaveInspiration}
+          className="inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-slate-950/40 px-4 py-2 text-sm font-medium text-sky-100 shadow-lg shadow-black/20 backdrop-blur-md hover:border-sky-300/45 hover:bg-slate-900/50 transition-all duration-300"
         >
-          <Sparkles className="h-4 w-4" />
-          Що робити зараз?
+          <Waves className="h-4 w-4" />
+          Зловити хвилю натхнення
         </button>
         <button
           type="button"
-          onClick={runDigest}
-          disabled={pending}
-          className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm font-medium text-amber-900 dark:text-amber-100 hover:bg-amber-500/20 disabled:opacity-50"
+          onClick={openDiveToday}
+          className="inline-flex items-center gap-2 rounded-full border border-amber-400/35 bg-slate-950/40 px-4 py-2 text-sm font-medium text-amber-100 shadow-lg shadow-black/20 backdrop-blur-md hover:border-amber-300/50 hover:bg-slate-900/50 transition-all duration-300"
         >
           <Sun className="h-4 w-4" />
-          Що на сьогодні?
+          Куди пірнаємо сьогодні?
         </button>
       </div>
 
-      {open === "now" ? (
+      {open === "wave" ? (
         <div
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
           role="dialog"
           aria-modal
-          aria-labelledby="ai-now-title"
+          aria-labelledby="wave-inspo-title"
           onClick={() => setOpen(null)}
         >
           <div
-            className="w-full max-w-lg rounded-2xl border border-cyan-500/20 bg-white dark:bg-slate-900 p-6 shadow-xl max-h-[80vh] overflow-y-auto"
+            className="w-full max-w-lg rounded-2xl border border-sky-200/20 bg-slate-950/90 p-6 shadow-2xl backdrop-blur-xl max-h-[80vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <h3
-              id="ai-now-title"
-              className="text-lg font-semibold text-slate-900 dark:text-slate-50 mb-3"
+              id="wave-inspo-title"
+              className="text-lg font-semibold text-white mb-1"
             >
-              Топ-3 на сьогодні
+              Хвиля натхнення
             </h3>
-            {pending && !picks.length && !err ? (
-              <p className="text-slate-600 dark:text-slate-400 animate-pulse">
-                Аналізую список…
-              </p>
-            ) : err ? (
-              <p className="text-red-600 dark:text-red-400">{err}</p>
-            ) : picks.length === 0 ? (
-              <p className="text-slate-600 dark:text-slate-400">
-                Немає активних задач для рекомендацій.
-              </p>
-            ) : (
-              <ol className="space-y-4 list-decimal list-inside">
-                {picks.map((p) => (
-                  <li key={p.taskId} className="text-slate-800 dark:text-slate-200">
-                    <span className="font-medium">{titleFor(p.taskId)}</span>
-                    <p className="mt-1 ml-0 text-sm text-slate-600 dark:text-slate-400 pl-0">
-                      {p.reason}
-                    </p>
-                  </li>
-                ))}
-              </ol>
-            )}
+            <p className="text-sm text-slate-400 mb-4">
+              Трохи плавальної енергії на сьогодні.
+            </p>
+            <p className="rounded-xl border border-sky-500/15 bg-sky-950/35 px-4 py-4 text-center text-base leading-relaxed text-slate-100">
+              {wavePhrase}
+            </p>
             <button
               type="button"
-              className="mt-6 w-full rounded-xl bg-slate-200 dark:bg-slate-800 py-2 text-slate-900 dark:text-slate-100"
+              className="mt-6 w-full rounded-xl border border-sky-400/30 bg-sky-600/40 py-3 text-base font-semibold text-white shadow-lg shadow-sky-900/30 transition-colors hover:bg-sky-600/55"
               onClick={() => setOpen(null)}
             >
-              Закрити
+              Погнали!
             </button>
           </div>
         </div>
       ) : null}
 
-      {open === "digest" ? (
+      {open === "dive" ? (
         <div
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
           role="dialog"
           aria-modal
-          aria-labelledby="digest-title"
+          aria-labelledby="dive-title"
           onClick={() => setOpen(null)}
         >
           <div
-            className="w-full max-w-lg rounded-2xl border border-amber-500/20 bg-white dark:bg-slate-900 p-6 shadow-xl max-h-[80vh] overflow-y-auto"
+            className="w-full max-w-lg rounded-2xl border border-amber-400/25 bg-slate-950/85 p-6 shadow-2xl backdrop-blur-xl max-h-[80vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <h3
-              id="digest-title"
-              className="text-lg font-semibold text-slate-900 dark:text-slate-50 mb-3"
+              id="dive-title"
+              className="text-lg font-semibold text-white mb-1"
             >
-              План на сьогодні
+              Куди пірнаємо сьогодні?
             </h3>
-            {pending && !digest && !err ? (
-              <p className="text-slate-600 dark:text-slate-400 animate-pulse">
-                Генерую план…
+            <p className="text-sm text-slate-400 mb-4">
+              Три найближчі за часом дедлайну (активні задачі).
+            </p>
+            {urgentThree.length === 0 ? (
+              <p className="text-slate-400">
+                Немає активних задач — додай нову внизу екрана.
               </p>
-            ) : err ? (
-              <p className="text-red-600 dark:text-red-400">{err}</p>
             ) : (
-              <div className="whitespace-pre-wrap text-slate-700 dark:text-slate-300 leading-relaxed">
-                {digest}
+              <div className="space-y-3">
+                {urgentThree.map((t, i) => (
+                  <DivePopupTaskRow key={t.id} task={t} index={i} />
+                ))}
               </div>
             )}
             <button
               type="button"
-              className="mt-6 w-full rounded-xl bg-slate-200 dark:bg-slate-800 py-2 text-slate-900 dark:text-slate-100"
+              className="mt-6 w-full rounded-xl border border-amber-400/20 bg-slate-900/60 py-2 text-slate-100 hover:bg-slate-800/80 transition-colors"
               onClick={() => setOpen(null)}
             >
               Закрити
