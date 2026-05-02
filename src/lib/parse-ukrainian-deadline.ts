@@ -56,12 +56,14 @@ function nowInKyiv(): { y: number; m: number; d: number } {
   return kyivYmd(new Date());
 }
 
-/** «завтра», «післязавтра» + опційний час */
+/** «сьогодні», «завтра», «післязавтра» + опційний час */
 function tryRelativeDay(text: string): Date | null {
   const t = text.toLowerCase();
-  let addDays = 0;
-  if (/\bзавтра\b/u.test(t)) addDays = 1;
-  else if (/\bпіслязавтра\b/u.test(t)) addDays = 2;
+  let addDays: number | null = null;
+  // \b у JS не розуміє кирилицю — перевіряємо слово в контексті пробілу/кінця рядка
+  if (/(^|\s)сьогодні($|[\s,.;:!?…])/u.test(t)) addDays = 0;
+  else if (/(^|\s)завтра($|[\s,.;:!?…])/u.test(t)) addDays = 1;
+  else if (/(^|\s)післязавтра($|[\s,.;:!?…])/u.test(t)) addDays = 2;
   else return null;
 
   const th = text.match(/(\d{1,2}):(\d{2})/);
@@ -69,7 +71,10 @@ function tryRelativeDay(text: string): Date | null {
   const minute = th ? parseInt(th[2], 10) : 0;
 
   const base = new Date();
-  const shifted = new Date(base.getTime() + addDays * 86400000);
+  const shifted =
+    addDays === 0
+      ? base
+      : new Date(base.getTime() + addDays * 86400000);
   const { y, m, d } = kyivYmd(shifted);
   return atKyivLocal(y, m, d, hour, minute);
 }
