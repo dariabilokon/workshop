@@ -1,0 +1,37 @@
+// https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TaskPriority {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum TaskCategory {
+  WORK
+  PERSONAL
+  URGENT
+}
+
+model Task {
+  id        String       @id @default(cuid())
+  title     String
+  rawInput  String?
+  deadline  DateTime?
+  priority  TaskPriority @default(MEDIUM)
+  completed Boolean      @default(false)
+  category  TaskCategory @default(WORK)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@index([completed, deadline])
+  @@index([priority])
+}
