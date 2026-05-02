@@ -23,7 +23,7 @@ export function TaskList({ tasks }: Props) {
                 stiffness: 380,
                 damping: 28,
               }}
-              className="will-change-transform"
+              className="will-change-transform overflow-visible"
             >
               <TaskCard task={task} />
             </motion.li>

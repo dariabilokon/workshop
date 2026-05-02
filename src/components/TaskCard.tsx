@@ -60,7 +60,7 @@ export function TaskCard({ task }: Props) {
   return (
     <article
       className={[
-        "group relative flex gap-0 overflow-hidden rounded-2xl border bg-white/80 dark:bg-slate-900/70 backdrop-blur-sm shadow-md transition-shadow",
+        "group relative flex gap-0 overflow-visible rounded-2xl border bg-white/80 dark:bg-slate-900/70 backdrop-blur-sm shadow-md transition-shadow",
         overdue && !task.completed
           ? "border-red-500/70 ring-2 ring-red-400/40"
           : "border-cyan-500/20 hover:shadow-lg hover:shadow-cyan-500/10",
